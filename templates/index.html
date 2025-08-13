@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Keyboard Coordinate Game</title>
+    <style>
+        body {
+            text-align: center;
+            margin-top: 50px;
+        }
+        canvas {
+            border: 1px solid black;
+            background-color: #f0f0f0;
+        }
+    </style>
+</head>
+<body>
+    <h2>The Coordinates need to be found from the question. Once found, find the coordinate on this image. All the best!</h2>
+
+    <audio id="jet2Audio" src="/static/cat-laugh-meme-1.mp3"></audio>
+
+    <canvas id="gameCanvas" width="400" height="300"></canvas>
+    <p id="result"></p>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const result = document.getElementById("result");
+        const jet2Audio = document.getElementById("jet2Audio");
+
+        // Player starting position
+        let playerX = 200;
+        let playerY = 150;
+        const playerSize = 10;
+        const moveSpeed = 5;
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Random colored background each frame
+            let gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            gradient.addColorStop(0, "#cce5ff");
+            gradient.addColorStop(1, "#e6ffe6");
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw player icon (custom shape)
+            ctx.beginPath();
+            ctx.fillStyle = "red";
+            ctx.arc(playerX, playerY, playerSize, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        let spacePressCount = 0;
+
+        document.addEventListener("keydown", function(event) {
+            // Arrow key movement
+            if (event.code === "ArrowUp") playerY = Math.max(playerY - moveSpeed, playerSize);
+            if (event.code === "ArrowDown") playerY = Math.min(playerY + moveSpeed, canvas.height - playerSize);
+            if (event.code === "ArrowLeft") playerX = Math.max(playerX - moveSpeed, playerSize);
+            if (event.code === "ArrowRight") playerX = Math.min(playerX + moveSpeed, canvas.width - playerSize);
+
+            // Spacebar logic
+            if (event.code === "Space") {
+                // Play audio
+                jet2Audio.currentTime = 0;
+                jet2Audio.play().catch(e => console.log("Audio play failed:", e));
+
+                // Check coordinates
+                fetch("/check", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ x: Math.round(playerX), y: Math.round(playerY) })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        result.textContent = "✅ Password: " + data.password;
+                    } else {
+                        result.textContent = "❌ " + data.message;
+                    }
+                });
+
+                // Optional: close window after 5 space presses
+            
+            }
+
+            draw();
+        });
+
+        draw();
+    </script>
+</body>
+</html>
